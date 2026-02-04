@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JEE Backlog Manager</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #3a86ff;
+            --secondary: #8338ec;
+            --danger: #ff006e;
+            --warning: #fb5607;
+            --success: #06d6a0;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+            --gray: #6c757d;
+            --border: #dee2e6;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+            --bg-color: #f5f7fb;
+            --card-bg: #ffffff;
+            --text-color: #1a1a2e;
+            --border-color: #dee2e6;
+        }
+        
+        .dark-theme {
+            --primary: #5a9cff;
+            --secondary: #a56eff;
+            --danger: #ff4d94;
+            --warning: #ff7b3d;
+            --success: #2dd4a0;
+            --dark: #e2e2e2;
+            --light: #1a1a2e;
+            --gray: #a0a0a0;
+            --border: #2d3748;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            --bg-color: #121212;
+            --card-bg: #1e1e2e;
+            --text-color: #e2e2e2;
+            --border-color: #2d3748;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--primary);
+            position: relative;
+        }
+        
+        .header-controls {
+            position: absolute;
+            right: 0;
+            top: 0;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .theme-toggle, .reset-btn {
+            background: transparent;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--primary);
+            padding: 10px;
+        }
+        
+        h1 {
+            color: var(--primary);
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: var(--gray);
+            font-size: 1.1rem;
+        }
+        
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            transition: transform 0.3s;
+            border: 1px solid var(--border-color);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-icon {
+            font-size: 2.5rem;
+            margin-right: 15px;
+            color: var(--primary);
+        }
+        
+        .stat-info h3 {
+            font-size: 0.9rem;
+            color: var(--gray);
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-color);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 992px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .stats-container {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+            }
+            
+            .header-controls {
+                position: static;
+                justify-content: center;
+                margin-top: 15px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .chapter-actions {
+                flex-direction: row;
+                gap: 8px;
+                margin-top: 10px;
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .btn-sm {
+                padding: 8px 12px;
+                font-size: 0.9rem;
+                flex: 1;
+            }
+            
+            .chapter-item {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .chapter-info {
+                margin-bottom: 15px;
+            }
+            
+            .chapter-stats {
+                flex-direction: column;
+                gap: 5px;
+            }
+            
+            .log-stats {
+                flex-direction: column;
+                gap: 5px;
+                align-items: flex-end;
+            }
+            
+            .daily-log-item {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .tabs {
+                overflow-x: auto;
+                padding-bottom: 5px;
+            }
+            
+            .tab {
+                padding: 10px 15px;
+                font-size: 0.9rem;
+            }
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            margin-bottom: 25px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .card-title {
+            font-size: 1.4rem;
+            color: var(--primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .card-title span {
+            flex: 1;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--primary);
+            color: white;
+            text-decoration: none;
+            font-size: 1rem;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            filter: brightness(1.1);
+        }
+        
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            filter: brightness(1.1);
+        }
+        
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            filter: brightness(1.1);
+        }
+        
+        .btn-warning {
+            background-color: var(--warning);
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            filter: brightness(1.1);
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            filter: brightness(1.1);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+        
+        select, input, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            font-size: 1rem;
+            background-color: var(--card-bg);
+            color: var(--text-color);
+        }
+        
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        
+        .chapters-list {
+            margin-top: 20px;
+        }
+        
+        .chapter-item {
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .chapter-info {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .chapter-info h4 {
+            margin-bottom: 5px;
+            color: var(--text-color);
+            font-size: 1.1rem;
+        }
+        
+        .chapter-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9rem;
+            color: var(--gray);
+            flex-wrap: wrap;
+            margin-top: 5px;
+        }
+        
+        .chapter-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-sm {
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            min-width: 40px;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background-color: var(--border-color);
+            border-radius: 5px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background-color: var(--success);
+            border-radius: 5px;
+            transition: width 0.3s ease;
+        }
+        
+        .priority-high {
+            border-left: 4px solid var(--danger);
+        }
+        
+        .priority-medium {
+            border-left: 4px solid var(--warning);
+        }
+        
+        .priority-low {
+            border-left: 4px solid var(--success);
+        }
+        
+        .frozen {
+            opacity: 0.7;
+            background-color: var(--bg-color);
+        }
+        
+        .frozen .progress-fill {
+            background-color: var(--gray);
+        }
+        
+        .danger-zone {
+            background-color: rgba(255, 0, 110, 0.1);
+            border: 1px solid var(--danger);
+            padding: 15px;
+            border-radius: var(--radius);
+            margin-top: 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 20px;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+        
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .daily-log-item {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .daily-log-item:last-child {
+            border-bottom: none;
+        }
+        
+        .log-date {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        
+        .log-stats {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .log-added {
+            color: var(--warning);
+            font-weight: 600;
+        }
+        
+        .log-completed {
+            color: var(--success);
+            font-weight: 600;
+        }
+        
+        .simulation-result {
+            background-color: var(--bg-color);
+            padding: 15px;
+            border-radius: var(--radius);
+            margin-top: 20px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .backup-options {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-top: 15px;
+        }
+        
+        .backup-section {
+            padding: 20px;
+            background-color: var(--bg-color);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+        }
+        
+        .backup-section h4 {
+            margin-bottom: 15px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .backup-section p {
+            margin-bottom: 15px;
+            color: var(--gray);
+        }
+        
+        .backup-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .streak {
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--gray);
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: var(--border-color);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray);
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: var(--radius);
+            color: white;
+            font-weight: 600;
+            box-shadow: var(--shadow);
+            z-index: 1001;
+            display: none;
+            max-width: 300px;
+        }
+        
+        .notification.success {
+            background-color: var(--success);
+        }
+        
+        .notification.error {
+            background-color: var(--danger);
+        }
+        
+        .notification.info {
+            background-color: var(--primary);
+        }
+        
+        .mobile-menu {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+            padding: 10px;
+            z-index: 999;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .mobile-menu-buttons {
+            display: flex;
+            justify-content: space-around;
+        }
+        
+        .mobile-menu-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 0.8rem;
+            padding: 10px;
+            cursor: pointer;
+            min-width: 60px;
+        }
+        
+        .mobile-menu-btn i {
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-menu {
+                display: block;
+            }
+            
+            body {
+                padding-bottom: 80px;
+            }
+            
+            .card-title {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+            
+            .card-title .btn {
+                width: 100%;
+            }
+            
+            .modal-content {
+                padding: 20px;
+            }
+            
+            .backup-buttons {
+                flex-direction: column;
+            }
+            
+            .backup-buttons .btn {
+                width: 100%;
+            }
+        }
+        
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary);
+        }
+        
+        .reset-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .reset-option {
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .reset-info h4 {
+            margin-bottom: 5px;
+            color: var(--text-color);
+        }
+        
+        .reset-info p {
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            margin-bottom: 15px;
+        }
+        
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        
+        .file-input-label {
+            display: block;
+            padding: 15px;
+            border: 2px dashed var(--border-color);
+            border-radius: var(--radius);
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        
+        .file-input-label:hover {
+            border-color: var(--primary);
+        }
+        
+        .file-input-label i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+        
+        .import-preview {
+            background-color: var(--bg-color);
+            padding: 15px;
+            border-radius: var(--radius);
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .import-preview h5 {
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+        
+        .preview-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .preview-stat {
+            text-align: center;
+            padding: 10px;
+            background-color: var(--card-bg);
+            border-radius: var(--radius);
+        }
+        
+        .preview-stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        
+        .preview-stat-label {
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+        
+        /* New style for subtract button */
+        .btn-subtract {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .btn-subtract:hover {
+            filter: brightness(1.1);
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-controls">
+                <button class="theme-toggle" id="themeToggle">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="reset-btn" id="resetBtn" title="Reset Data">
+                    <i class="fas fa-redo"></i>
+                </button>
+            </div>
+            <h1><i class="fas fa-tasks"></i> JEE Backlog Manager</h1>
+            <p class="subtitle">Track your JEE preparation backlog - A tracker, not a jail</p>
+        </header>
+        
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>TOTAL BACKLOG</h3>
+                    <div class="stat-value" id="totalBacklogCount">0</div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-fire"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>CURRENT STREAK</h3>
+                    <div class="stat-value" id="streakCount">0 days</div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>WEEKLY PROGRESS</h3>
+                    <div class="stat-value" id="weeklyProgress">0</div>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>HIGH PRIORITY</h3>
+                    <div class="stat-value" id="highPriorityCount">0</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="left-column">
+                <div class="card">
+                    <div class="card-title">
+                        <span>Add New Backlog</span>
+                    </div>
+                    <form id="addBacklogForm">
+                        <div class="form-group">
+                            <label for="subjectSelect">Subject</label>
+                            <select id="subjectSelect" required>
+                                <option value="">Select Subject</option>
+                                <option value="Maths">Mathematics</option>
+                                <option value="Physics">Physics</option>
+                                <option value="Chemistry">Chemistry</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="chapterName">Chapter Name</label>
+                            <input type="text" id="chapterName" placeholder="e.g., Limits, Organic Chemistry" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="totalLectures">Total Lectures</label>
+                            <input type="number" id="totalLectures" min="1" value="10" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="prioritySelect">Priority</label>
+                            <select id="prioritySelect" required>
+                                <option value="High">High Priority</option>
+                                <option value="Medium" selected>Medium Priority</option>
+                                <option value="Low">Low Priority</option>
+                            </select>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus-circle"></i> Add Backlog
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">
+                        <span>Your Backlog Chapters</span>
+                        <div class="tabs">
+                            <div class="tab active" data-tab="all">All</div>
+                            <div class="tab" data-tab="maths">Maths</div>
+                            <div class="tab" data-tab="physics">Physics</div>
+                            <div class="tab" data-tab="chemistry">Chemistry</div>
+                            <div class="tab" data-tab="high">High Priority</div>
+                        </div>
+                    </div>
+                    
+                    <div id="chaptersList" class="chapters-list">
+                        <!-- Chapters will be dynamically inserted here -->
+                        <div class="empty-state">
+                            <i class="fas fa-clipboard-list"></i>
+                            <h3>No backlog chapters yet</h3>
+                            <p>Add a backlog chapter to get started</p>
+                        </div>
+                    </div>
+                    
+                    <div id="dangerZone" class="danger-zone" style="display: none;">
+                        <h4><i class="fas fa-exclamation-triangle"></i> Danger Zone</h4>
+                        <p id="dangerMessage"></p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="right-column">
+                <div class="card">
+                    <div class="card-title">
+                        <span>Daily Progress</span>
+                        <button class="btn btn-sm btn-success" id="logTodayBtn">
+                            <i class="fas fa-calendar-day"></i> Today
+                        </button>
+                    </div>
+                    
+                    <div id="dailyLogContainer">
+                        <div class="empty-state">
+                            <i class="fas fa-history"></i>
+                            <h3>No daily logs yet</h3>
+                            <p>Start tracking your daily progress</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">
+                        <span>Tools & Backup</span>
+                    </div>
+                    
+                    <div class="tabs">
+                        <div class="tab active" data-tab="estimate">Estimate Days</div>
+                        <div class="tab" data-tab="simulate">Simulate Plan</div>
+                        <div class="tab" data-tab="backup">Backup / Restore</div>
+                    </div>
+                    
+                    <div class="tab-content active" id="estimateTab">
+                        <div class="form-group">
+                            <label for="estimateSubject">Subject</label>
+                            <select id="estimateSubject">
+                                <option value="Maths">Mathematics</option>
+                                <option value="Physics">Physics</option>
+                                <option value="Chemistry">Chemistry</option>
+                                <option value="All">All Subjects</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="lecturesPerDay">Lectures per day</label>
+                            <input type="number" id="lecturesPerDay" min="1" value="3">
+                        </div>
+                        
+                        <button class="btn btn-primary" id="calculateEstimateBtn">
+                            <i class="fas fa-calculator"></i> Calculate
+                        </button>
+                        
+                        <div id="estimateResult" class="simulation-result" style="display: none;">
+                            <!-- Result will be shown here -->
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="simulateTab">
+                        <div class="form-group">
+                            <label for="simulateSubject">Subject</label>
+                            <select id="simulateSubject">
+                                <option value="Maths">Mathematics</option>
+                                <option value="Physics">Physics</option>
+                                <option value="Chemistry">Chemistry</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="dailyLectures">Daily lectures</label>
+                            <input type="number" id="dailyLectures" min="1" value="4">
+                        </div>
+                        
+                        <button class="btn btn-primary" id="simulatePlanBtn">
+                            <i class="fas fa-chart-line"></i> Simulate Plan
+                        </button>
+                        
+                        <div id="simulationResult" class="simulation-result" style="display: none;">
+                            <!-- Result will be shown here -->
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="backupTab">
+                        <div class="backup-options">
+                            <div class="backup-section">
+                                <h4><i class="fas fa-download"></i> Export Backup</h4>
+                                <p>Download a JSON file with all your backlog data. Use this to backup your progress or transfer to another device.</p>
+                                <div class="backup-buttons">
+                                    <button class="btn btn-primary" id="exportBackupBtn">
+                                        <i class="fas fa-file-export"></i> Export Backup
+                                    </button>
+                                    <button class="btn btn-secondary" id="copyBackupBtn">
+                                        <i class="fas fa-copy"></i> Copy to Clipboard
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="backup-section">
+                                <h4><i class="fas fa-upload"></i> Import Backup</h4>
+                                <p>Restore your backlog data from a previously exported JSON file. This will replace all current data.</p>
+                                
+                                <div class="file-input-wrapper">
+                                    <input type="file" id="importFile" accept=".json,application/json">
+                                    <div class="file-input-label">
+                                        <i class="fas fa-file-upload"></i>
+                                        <p>Choose a JSON file or drag & drop</p>
+                                        <small>Max file size: 1MB</small>
+                                    </div>
+                                </div>
+                                
+                                <div id="importPreview" class="import-preview">
+                                    <!-- Preview will be shown here -->
+                                </div>
+                                
+                                <div class="backup-buttons">
+                                    <button class="btn btn-warning" id="importBackupBtn" disabled>
+                                        <i class="fas fa-file-import"></i> Import Backup
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>JEE Backlog Manager | Digital Tracker, Not a Jail | Data stored locally in your browser</p>
+            <p>Made with <i class="fas fa-heart" style="color: var(--danger);"></i> for JEE Aspirants</p>
+        </footer>
+    </div>
+    
+    <!-- Mobile Menu -->
+    <div class="mobile-menu">
+        <div class="mobile-menu-buttons">
+            <button class="mobile-menu-btn" id="mobileAddBtn">
+                <i class="fas fa-plus-circle"></i>
+                <span>Add</span>
+            </button>
+            <button class="mobile-menu-btn" id="mobileTodayBtn">
+                <i class="fas fa-calendar-day"></i>
+                <span>Today</span>
+            </button>
+            <button class="mobile-menu-btn" id="mobileEstimateBtn">
+                <i class="fas fa-calculator"></i>
+                <span>Estimate</span>
+            </button>
+            <button class="mobile-menu-btn" id="mobileBackupBtn">
+                <i class="fas fa-database"></i>
+                <span>Backup</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Chapter Actions Modal -->
+    <div class="modal" id="chapterModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Chapter Actions</h3>
+                <button class="close-modal" id="closeModal">&times;</button>
+            </div>
+            <div id="modalBody">
+                <!-- Modal content will be inserted here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Reset Modal -->
+    <div class="modal" id="resetModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> Reset Data</h3>
+                <button class="close-modal" id="closeResetModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Select what you want to reset:</p>
+                
+                <div class="reset-options">
+                    <div class="reset-option">
+                        <div class="reset-info">
+                            <h4>Reset Daily Logs</h4>
+                            <p>Clear all daily progress logs while keeping your backlog chapters intact.</p>
+                        </div>
+                        <button class="btn btn-warning" id="resetDailyBtn">
+                            <i class="fas fa-calendar-times"></i> Reset
+                        </button>
+                    </div>
+                    
+                    <div class="reset-option">
+                        <div class="reset-info">
+                            <h4>Reset Everything</h4>
+                            <p>Delete all backlog chapters and daily logs. This action cannot be undone.</p>
+                        </div>
+                        <button class="btn btn-danger" id="resetEverythingBtn">
+                            <i class="fas fa-trash-alt"></i> Reset All
+                        </button>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color);">
+                    <p><small><i class="fas fa-info-circle"></i> Tip: Export your data first before resetting.</small></p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <span id="notificationText">Notification message</span>
+    </div>
+    
+    <script>
+        // JEE Backlog Manager - Final Enhanced Version
+        // All data stored in localStorage with no time limits
+        
+        // Data model
+        let backlogData = {
+            subjects: {
+                Maths: { chapters: {} },
+                Physics: { chapters: {} },
+                Chemistry: { chapters: {} }
+            },
+            dailyLog: [],
+            appVersion: "1.2.0",
+            lastBackup: null
+        };
+        
+        // DOM Elements
+        const totalBacklogCountEl = document.getElementById('totalBacklogCount');
+        const streakCountEl = document.getElementById('streakCount');
+        const weeklyProgressEl = document.getElementById('weeklyProgress');
+        const highPriorityCountEl = document.getElementById('highPriorityCount');
+        const addBacklogForm = document.getElementById('addBacklogForm');
+        const chaptersListEl = document.getElementById('chaptersList');
+        const dailyLogContainerEl = document.getElementById('dailyLogContainer');
+        const dangerZoneEl = document.getElementById('dangerZone');
+        const dangerMessageEl = document.getElementById('dangerMessage');
+        const chapterModal = document.getElementById('chapterModal');
+        const resetModal = document.getElementById('resetModal');
+        const closeModalBtn = document.getElementById('closeModal');
+        const closeResetModalBtn = document.getElementById('closeResetModal');
+        const modalBody = document.getElementById('modalBody');
+        const notificationEl = document.getElementById('notification');
+        const notificationTextEl = document.getElementById('notificationText');
+        const themeToggle = document.getElementById('themeToggle');
+        const resetBtn = document.getElementById('resetBtn');
+        const resetDailyBtn = document.getElementById('resetDailyBtn');
+        const resetEverythingBtn = document.getElementById('resetEverythingBtn');
+        const mobileAddBtn = document.getElementById('mobileAddBtn');
+        const mobileTodayBtn = document.getElementById('mobileTodayBtn');
+        const mobileEstimateBtn = document.getElementById('mobileEstimateBtn');
+        const mobileBackupBtn = document.getElementById('mobileBackupBtn');
+        const exportBackupBtn = document.getElementById('exportBackupBtn');
+        const copyBackupBtn = document.getElementById('copyBackupBtn');
+        const importFileInput = document.getElementById('importFile');
+        const importBackupBtn = document.getElementById('importBackupBtn');
+        const importPreviewEl = document.getElementById('importPreview');
+        
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDataFromStorage();
+            initializeEventListeners();
+            initializeTheme();
+            updateUI();
+        });
+        
+        // Load data from localStorage
+        function loadDataFromStorage() {
+            const savedData = localStorage.getItem('jeeBacklogData');
+            if (savedData) {
+                try {
+                    backlogData = JSON.parse(savedData);
+                    
+                    // Ensure all subjects exist (for backward compatibility)
+                    if (!backlogData.subjects) backlogData.subjects = {
+                        Maths: { chapters: {} },
+                        Physics: { chapters: {} },
+                        Chemistry: { chapters: {} }
+                    };
+                    
+                    if (!backlogData.subjects.Maths) backlogData.subjects.Maths = { chapters: {} };
+                    if (!backlogData.subjects.Physics) backlogData.subjects.Physics = { chapters: {} };
+                    if (!backlogData.subjects.Chemistry) backlogData.subjects.Chemistry = { chapters: {} };
+                    if (!backlogData.dailyLog) backlogData.dailyLog = [];
+                    if (!backlogData.appVersion) backlogData.appVersion = "1.0.0";
+                } catch (error) {
+                    console.error("Error loading data from localStorage:", error);
+                    // If data is corrupted, initialize with default data
+                    backlogData = {
+                        subjects: {
+                            Maths: { chapters: {} },
+                            Physics: { chapters: {} },
+                            Chemistry: { chapters: {} }
+                        },
+                        dailyLog: [],
+                        appVersion: "1.2.0",
+                        lastBackup: null
+                    };
+                }
+            }
+        }
+        
+        // Save data to localStorage
+        function saveDataToStorage() {
+            try {
+                backlogData.lastBackup = new Date().toISOString();
+                localStorage.setItem('jeeBacklogData', JSON.stringify(backlogData));
+            } catch (error) {
+                console.error("Error saving data to localStorage:", error);
+                showNotification('Error saving data! Storage might be full.', 'error');
+            }
+        }
+        
+        // Initialize theme from localStorage
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('jeeBacklogTheme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-theme');
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+            } else {
+                document.body.classList.remove('dark-theme');
+                themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+            }
+        }
+        
+        // Toggle theme
+        function toggleTheme() {
+            if (document.body.classList.contains('dark-theme')) {
+                document.body.classList.remove('dark-theme');
+                localStorage.setItem('jeeBacklogTheme', 'light');
+                themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+            } else {
+                document.body.classList.add('dark-theme');
+                localStorage.setItem('jeeBacklogTheme', 'dark');
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+            }
+        }
+        
+        // Initialize event listeners
+        function initializeEventListeners() {
+            // Add backlog form
+            addBacklogForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const subject = document.getElementById('subjectSelect').value;
+                const chapter = document.getElementById('chapterName').value.trim();
+                const totalLectures = parseInt(document.getElementById('totalLectures').value);
+                const priority = document.getElementById('prioritySelect').value;
+                
+                if (subject && chapter && totalLectures) {
+                    addBacklog(subject, chapter, totalLectures, priority);
+                    showNotification('Backlog added successfully!', 'success');
+                    addBacklogForm.reset();
+                    
+                    // Scroll to chapters list on mobile
+                    if (window.innerWidth <= 768) {
+                        document.querySelector('.left-column .card:nth-child(2)').scrollIntoView({ behavior: 'smooth' });
+                    }
+                }
+            });
+            
+            // Tab switching for chapters
+            document.querySelectorAll('.tab[data-tab]').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabName = this.getAttribute('data-tab');
+                    
+                    // Update active tab
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Filter chapters based on tab
+                    filterChapters(tabName);
+                });
+            });
+            
+            // Tab switching for tools
+            document.querySelectorAll('.right-column .tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabName = this.getAttribute('data-tab');
+                    
+                    // Update active tab
+                    document.querySelectorAll('.right-column .tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Show corresponding content
+                    document.querySelectorAll('.right-column .tab-content').forEach(c => c.classList.remove('active'));
+                    document.getElementById(tabName + 'Tab').classList.add('active');
+                });
+            });
+            
+            // Log today button
+            document.getElementById('logTodayBtn').addEventListener('click', function() {
+                showTodayLogModal();
+            });
+            
+            // Calculate estimate button
+            document.getElementById('calculateEstimateBtn').addEventListener('click', function() {
+                const subject = document.getElementById('estimateSubject').value;
+                const lecturesPerDay = parseInt(document.getElementById('lecturesPerDay').value);
+                
+                if (lecturesPerDay && lecturesPerDay > 0) {
+                    const days = estimateDaysToFinish(subject, lecturesPerDay);
+                    const resultEl = document.getElementById('estimateResult');
+                    
+                    let subjectText = subject === 'All' ? 'all subjects' : subject;
+                    resultEl.innerHTML = `
+                        <h4>Estimation Result</h4>
+                        <p>To finish ${subjectText} backlog at ${lecturesPerDay} lectures per day:</p>
+                        <p><strong>${days} days</strong> required</p>
+                        <p>Expected completion date: <strong>${calculateFutureDate(days)}</strong></p>
+                    `;
+                    resultEl.style.display = 'block';
+                    
+                    // Scroll to result on mobile
+                    if (window.innerWidth <= 768) {
+                        resultEl.scrollIntoView({ behavior: 'smooth' });
+                    }
+                }
+            });
+            
+            // Simulate plan button
+            document.getElementById('simulatePlanBtn').addEventListener('click', function() {
+                const subject = document.getElementById('simulateSubject').value;
+                const dailyLectures = parseInt(document.getElementById('dailyLectures').value);
+                
+                if (dailyLectures && dailyLectures > 0) {
+                    const simulation = simulatePlan(subject, dailyLectures);
+                    const resultEl = document.getElementById('simulationResult');
+                    
+                    resultEl.innerHTML = `
+                        <h4>Simulation Result</h4>
+                        <p>For ${subject} with ${dailyLectures} lectures per day:</p>
+                        <p><strong>${simulation.totalDays} days</strong> to complete</p>
+                        <p>Expected finish date: <strong>${simulation.expectedFinishDate}</strong></p>
+                        <p>Remaining lectures: <strong>${getRemainingLectures(subject)}</strong></p>
+                    `;
+                    resultEl.style.display = 'block';
+                    
+                    // Scroll to result on mobile
+                    if (window.innerWidth <= 768) {
+                        resultEl.scrollIntoView({ behavior: 'smooth' });
+                    }
+                }
+            });
+            
+            // Export backup button
+            exportBackupBtn.addEventListener('click', exportBackup);
+            
+            // Copy backup button
+            copyBackupBtn.addEventListener('click', copyBackupToClipboard);
+            
+            // Import file input
+            importFileInput.addEventListener('change', handleFileSelect);
+            
+            // Import backup button
+            importBackupBtn.addEventListener('click', importBackup);
+            
+            // Close modal buttons
+            closeModalBtn.addEventListener('click', function() {
+                chapterModal.style.display = 'none';
+            });
+            
+            closeResetModalBtn.addEventListener('click', function() {
+                resetModal.style.display = 'none';
+            });
+            
+            // Close modals when clicking outside
+            window.addEventListener('click', function(e) {
+                if (e.target === chapterModal) {
+                    chapterModal.style.display = 'none';
+                }
+                if (e.target === resetModal) {
+                    resetModal.style.display = 'none';
+                }
+            });
+            
+            // Theme toggle
+            themeToggle.addEventListener('click', toggleTheme);
+            
+            // Reset button
+            resetBtn.addEventListener('click', function() {
+                resetModal.style.display = 'flex';
+            });
+            
+            // Reset daily logs
+            resetDailyBtn.addEventListener('click', function() {
+                if (confirm('Are you sure you want to reset all daily logs? This will clear your progress history but keep your backlog chapters.')) {
+                    backlogData.dailyLog = [];
+                    saveDataToStorage();
+                    updateUI();
+                    resetModal.style.display = 'none';
+                    showNotification('Daily logs reset successfully!', 'success');
+                }
+            });
+            
+            // Reset everything
+            resetEverythingBtn.addEventListener('click', function() {
+                if (confirm('⚠️ WARNING: This will delete ALL your data including backlog chapters and daily logs. This action cannot be undone. Are you absolutely sure?')) {
+                    backlogData = {
+                        subjects: {
+                            Maths: { chapters: {} },
+                            Physics: { chapters: {} },
+                            Chemistry: { chapters: {} }
+                        },
+                        dailyLog: [],
+                        appVersion: "1.2.0",
+                        lastBackup: new Date().toISOString()
+                    };
+                    saveDataToStorage();
+                    updateUI();
+                    resetModal.style.display = 'none';
+                    showNotification('All data reset successfully!', 'success');
+                }
+            });
+            
+            // Mobile menu buttons
+            mobileAddBtn.addEventListener('click', function() {
+                document.getElementById('addBacklogForm').scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            mobileTodayBtn.addEventListener('click', function() {
+                showTodayLogModal();
+            });
+            
+            mobileEstimateBtn.addEventListener('click', function() {
+                document.querySelector('.right-column .tab[data-tab="estimate"]').click();
+                document.querySelector('.right-column').scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            mobileBackupBtn.addEventListener('click', function() {
+                document.querySelector('.right-column .tab[data-tab="backup"]').click();
+                document.querySelector('.right-column').scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            // Drag and drop for import
+            const fileInputLabel = document.querySelector('.file-input-label');
+            fileInputLabel.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.style.borderColor = 'var(--primary)';
+                this.style.backgroundColor = 'rgba(58, 134, 255, 0.1)';
+            });
+            
+            fileInputLabel.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                this.style.borderColor = 'var(--border-color)';
+                this.style.backgroundColor = '';
+            });
+            
+            fileInputLabel.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.style.borderColor = 'var(--border-color)';
+                this.style.backgroundColor = '';
+                
+                if (e.dataTransfer.files.length) {
+                    importFileInput.files = e.dataTransfer.files;
+                    handleFileSelect({ target: importFileInput });
+                }
+            });
+        }
+        
+        // CORE BACKLOG FUNCTIONS
+        
+        // Add new backlog chapter
+        function addBacklog(subject, chapter, totalLectures, priority = "Medium") {
+            if (!backlogData.subjects[subject]) {
+                backlogData.subjects[subject] = { chapters: {} };
+            }
+            
+            // Check if chapter already exists
+            if (backlogData.subjects[subject].chapters[chapter]) {
+                showNotification('Chapter already exists!', 'error');
+                return;
+            }
+            
+            backlogData.subjects[subject].chapters[chapter] = {
+                totalLectures: totalLectures,
+                completedLectures: 0,
+                priority: priority,
+                frozen: false,
+                createdAt: new Date().toISOString()
+            };
+            
+            saveDataToStorage();
+            updateUI();
+        }
+        
+        // Mark lecture as done
+        function markLectureDone(subject, chapter) {
+            const chapterData = backlogData.subjects[subject]?.chapters[chapter];
+            if (!chapterData) return;
+            
+            // Check if completed lectures exceed total
+            if (chapterData.completedLectures >= chapterData.totalLectures) {
+                showNotification('All lectures already completed!', 'error');
+                return;
+            }
+            
+            chapterData.completedLectures += 1;
+            chapterData.lastUpdated = new Date().toISOString();
+            
+            // Update daily log
+            updateDailyLog('lecturesCompleted', 1);
+            
+            saveDataToStorage();
+            updateUI();
+            showNotification('Lecture marked as completed!', 'success');
+        }
+        
+        // Add lecture to backlog (for missed/live lectures)
+        function addLectureBacklog(subject, chapter) {
+            const chapterData = backlogData.subjects[subject]?.chapters[chapter];
+            if (!chapterData) return;
+            
+            chapterData.totalLectures += 1;
+            chapterData.lastUpdated = new Date().toISOString();
+            
+            // Update daily log
+            updateDailyLog('lecturesAdded', 1);
+            
+            saveDataToStorage();
+            updateUI();
+            showNotification('Lecture added to backlog!', 'info');
+        }
+        
+        // NEW FUNCTION: Subtract lecture from backlog
+        function subtractLectureBacklog(subject, chapter) {
+            const chapterData = backlogData.subjects[subject]?.chapters[chapter];
+            if (!chapterData) return;
+            
+            // Check if we can subtract (total lectures should be greater than 1)
+            if (chapterData.totalLectures <= 1) {
+                showNotification('Cannot subtract! Chapter must have at least 1 lecture.', 'error');
+                return;
+            }
+            
+            // Check if we're not subtracting from completed lectures
+            if (chapterData.completedLectures >= chapterData.totalLectures) {
+                showNotification('Cannot subtract! All lectures are already completed.', 'error');
+                return;
+            }
+            
+            // Adjust total lectures
+            chapterData.totalLectures -= 1;
+            
+            // Also adjust completed lectures if they exceed the new total
+            if (chapterData.completedLectures > chapterData.totalLectures) {
+                chapterData.completedLectures = chapterData.totalLectures;
+            }
+            
+            chapterData.lastUpdated = new Date().toISOString();
+            
+            // Update daily log for removed lectures
+            updateDailyLog('lecturesRemoved', 1);
+            
+            saveDataToStorage();
+            updateUI();
+            showNotification('Lecture removed from backlog!', 'info');
+        }
+        
+        // Get remaining lectures for a subject
+        function getRemainingLectures(subject) {
+            if (!backlogData.subjects[subject]) return 0;
+            
+            let remaining = 0;
+            const chapters = backlogData.subjects[subject].chapters;
+            
+            for (const chapter in chapters) {
+                if (!chapters[chapter].frozen) {
+                    remaining += chapters[chapter].totalLectures - chapters[chapter].completedLectures;
+                }
+            }
+            
+            return remaining;
+        }
+        
+        // Get total backlog count across all subjects
+        function getTotalBacklogCount() {
+            let total = 0;
+            const subjects = ['Maths', 'Physics', 'Chemistry'];
+            
+            subjects.forEach(subject => {
+                total += getRemainingLectures(subject);
+            });
+            
+            return total;
+        }
+        
+        // Delete a chapter
+        function deleteChapter(subject, chapter) {
+            if (backlogData.subjects[subject]?.chapters[chapter]) {
+                delete backlogData.subjects[subject].chapters[chapter];
+                saveDataToStorage();
+                updateUI();
+                showNotification('Chapter deleted!', 'success');
+            }
+        }
+        
+        // REALITY CHECK FUNCTIONS
+        
+        // Estimate days to finish a subject
+        function estimateDaysToFinish(subject, lecturesPerDay) {
+            let remainingLectures;
+            
+            if (subject === 'All') {
+                remainingLectures = getTotalBacklogCount();
+            } else {
+                remainingLectures = getRemainingLectures(subject);
+            }
+            
+            if (lecturesPerDay <= 0) return Infinity;
+            
+            return Math.ceil(remainingLectures / lecturesPerDay);
+        }
+        
+        // Calculate required daily lectures to meet deadline
+        function calculateRequiredDailyLectures(subject, deadlineDate) {
+            const today = new Date();
+            const deadline = new Date(deadlineDate);
+            const daysLeft = Math.ceil((deadline - today) / (1000 * 60 * 60 * 24));
+            
+            if (daysLeft <= 0) return Infinity;
+            
+            const remainingLectures = getRemainingLectures(subject);
+            return Math.ceil(remainingLectures / daysLeft);
+        }
+        
+        // Check if backlog is increasing
+        function isBacklogIncreasing(todayAdded, todayCompleted, todayRemoved = 0) {
+            const netChange = (todayAdded - todayRemoved) - todayCompleted;
+            if (netChange > 0) return "Increasing";
+            if (netChange < 0) return "Decreasing";
+            return "Stable";
+        }
+        
+        // FLEXIBLE FUNCTIONS
+        
+        // Reschedule chapter (change priority)
+        function rescheduleChapter(subject, chapter, newPriority) {
+            const chapterData = backlogData.subjects[subject]?.chapters[chapter];
+            if (chapterData) {
+                chapterData.priority = newPriority;
+                chapterData.lastUpdated = new Date().toISOString();
+                saveDataToStorage();
+                updateUI();
+                showNotification('Priority updated!', 'success');
+            }
+        }
+        
+        // Get high priority backlogs
+        function getHighPriorityBacklogs() {
+            const highPriorityChapters = [];
+            
+            for (const subject in backlogData.subjects) {
+                for (const chapter in backlogData.subjects[subject].chapters) {
+                    const chapterData = backlogData.subjects[subject].chapters[chapter];
+                    if (chapterData.priority === "High" && !chapterData.frozen) {
+                        highPriorityChapters.push({
+                            subject,
+                            chapter,
+                            ...chapterData
+                        });
+                    }
+                }
+            }
+            
+            return highPriorityChapters;
+        }
+        
+        // Freeze/unfreeze backlog
+        function freezeBacklog(subject, chapter) {
+            const chapterData = backlogData.subjects[subject]?.chapters[chapter];
+            if (chapterData) {
+                chapterData.frozen = !chapterData.frozen;
+                chapterData.lastUpdated = new Date().toISOString();
+                saveDataToStorage();
+                updateUI();
+                showNotification(`Chapter ${chapterData.frozen ? 'frozen' : 'unfrozen'}!`, 'info');
+            }
+        }
+        
+        // MOTIVATION + VISUAL DATA FUNCTIONS
+        
+        // Get completion percentage for a subject
+        function getCompletionPercentage(subject) {
+            if (!backlogData.subjects[subject]) return 0;
+            
+            let totalLectures = 0;
+            let completedLectures = 0;
+            const chapters = backlogData.subjects[subject].chapters;
+            
+            for (const chapter in chapters) {
+                totalLectures += chapters[chapter].totalLectures;
+                completedLectures += chapters[chapter].completedLectures;
+            }
+            
+            if (totalLectures === 0) return 0;
+            
+            return Math.round((completedLectures / totalLectures) * 100);
+        }
+        
+        // Get weekly progress
+        function getWeeklyProgress(startDate) {
+            const start = new Date(startDate);
+            const end = new Date();
+            
+            let totalCompleted = 0;
+            let totalAdded = 0;
+            let totalRemoved = 0;
+            
+            backlogData.dailyLog.forEach(log => {
+                const logDate = new Date(log.date);
+                if (logDate >= start && logDate <= end) {
+                    totalCompleted += log.lecturesCompleted || 0;
+                    totalAdded += log.lecturesAdded || 0;
+                    totalRemoved += log.lecturesRemoved || 0;
+                }
+            });
+            
+            return totalCompleted - (totalAdded - totalRemoved);
+        }
+        
+        // Get streak count
+        function getStreakCount() {
+            if (backlogData.dailyLog.length === 0) return 0;
+            
+            // Sort logs by date (newest first)
+            const sortedLogs = [...backlogData.dailyLog].sort((a, b) => {
+                return new Date(b.date) - new Date(a.date);
+            });
+            
+            let streak = 0;
+            let currentDate = new Date();
+            
+            // Check today
+            const todayStr = formatDate(currentDate);
+            const todayLog = sortedLogs.find(log => log.date === todayStr);
+            if (todayLog && todayLog.lecturesCompleted > 0) {
+                streak = 1;
+            } else {
+                return 0;
+            }
+            
+            // Check previous days
+            for (let i = 1; i <= sortedLogs.length; i++) {
+                currentDate.setDate(currentDate.getDate() - 1);
+                const dateStr = formatDate(currentDate);
+                const dayLog = sortedLogs.find(log => log.date === dateStr);
+                
+                if (dayLog && dayLog.lecturesCompleted > 0) {
+                    streak++;
+                } else {
+                    break;
+                }
+            }
+            
+            return streak;
+        }
+        
+        // ADVANCED FUNCTIONS
+        
+        // Simulate plan
+        function simulatePlan(subject, dailyLectures) {
+            const remainingLectures = getRemainingLectures(subject);
+            const totalDays = Math.ceil(remainingLectures / dailyLectures);
+            
+            const today = new Date();
+            const finishDate = new Date(today);
+            finishDate.setDate(today.getDate() + totalDays);
+            
+            return {
+                totalDays,
+                expectedFinishDate: formatDate(finishDate)
+            };
+        }
+        
+        // BACKUP FUNCTIONS
+        
+        // Export backup
+        function exportBackup() {
+            try {
+                const dataStr = JSON.stringify(backlogData, null, 2);
+                const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+                
+                const exportFileDefaultName = `JEE-Backlog-Backup-${formatDate(new Date())}.json`;
+                const linkElement = document.createElement('a');
+                linkElement.setAttribute('href', dataUri);
+                linkElement.setAttribute('download', exportFileDefaultName);
+                document.body.appendChild(linkElement);
+                linkElement.click();
+                document.body.removeChild(linkElement);
+                
+                showNotification('Backup exported successfully!', 'success');
+            } catch (error) {
+                console.error("Error exporting backup:", error);
+                showNotification('Error exporting backup!', 'error');
+            }
+        }
+        
+        // Copy backup to clipboard
+        function copyBackupToClipboard() {
+            try {
+                const dataStr = JSON.stringify(backlogData, null, 2);
+                navigator.clipboard.writeText(dataStr).then(() => {
+                    showNotification('Backup copied to clipboard!', 'success');
+                }).catch(err => {
+                    console.error("Error copying to clipboard:", err);
+                    showNotification('Error copying to clipboard!', 'error');
+                });
+            } catch (error) {
+                console.error("Error copying backup:", error);
+                showNotification('Error copying backup!', 'error');
+            }
+        }
+        
+        // Handle file selection for import
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // Check file size (max 1MB)
+            if (file.size > 1024 * 1024) {
+                showNotification('File is too large! Maximum size is 1MB.', 'error');
+                return;
+            }
+            
+            // Check file type
+            if (!file.name.toLowerCase().endsWith('.json') && file.type !== 'application/json') {
+                showNotification('Please select a JSON file!', 'error');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    
+                    // Validate the imported data structure
+                    if (!importedData.subjects || !importedData.dailyLog) {
+                        showNotification('Invalid backup file format!', 'error');
+                        return;
+                    }
+                    
+                    // Show preview
+                    showImportPreview(importedData);
+                    
+                    // Enable import button
+                    importBackupBtn.disabled = false;
+                    importBackupBtn.setAttribute('data-import-data', e.target.result);
+                    
+                } catch (error) {
+                    console.error("Error parsing JSON:", error);
+                    showNotification('Invalid JSON file!', 'error');
+                }
+            };
+            
+            reader.readAsText(file);
+        }
+        
+        // Show import preview
+        function showImportPreview(data) {
+            let chaptersCount = 0;
+            let totalLectures = 0;
+            let completedLectures = 0;
+            let dailyLogs = data.dailyLog ? data.dailyLog.length : 0;
+            
+            // Count chapters and lectures
+            for (const subject in data.subjects) {
+                if (data.subjects[subject] && data.subjects[subject].chapters) {
+                    for (const chapter in data.subjects[subject].chapters) {
+                        chaptersCount++;
+                        const chapterData = data.subjects[subject].chapters[chapter];
+                        totalLectures += chapterData.totalLectures || 0;
+                        completedLectures += chapterData.completedLectures || 0;
+                    }
+                }
+            }
+            
+            const lastBackup = data.lastBackup ? new Date(data.lastBackup).toLocaleDateString() : 'Unknown';
+            
+            importPreviewEl.innerHTML = `
+                <h5>Backup Preview</h5>
+                <p>Backup created: <strong>${lastBackup}</strong></p>
+                <div class="preview-stats">
+                    <div class="preview-stat">
+                        <div class="preview-stat-value">${chaptersCount}</div>
+                        <div class="preview-stat-label">Chapters</div>
+                    </div>
+                    <div class="preview-stat">
+                        <div class="preview-stat-value">${totalLectures}</div>
+                        <div class="preview-stat-label">Total Lectures</div>
+                    </div>
+                    <div class="preview-stat">
+                        <div class="preview-stat-value">${completedLectures}</div>
+                        <div class="preview-stat-label">Completed</div>
+                    </div>
+                    <div class="preview-stat">
+                        <div class="preview-stat-value">${dailyLogs}</div>
+                        <div class="preview-stat-label">Daily Logs</div>
+                    </div>
+                </div>
+                <p style="margin-top: 15px; color: var(--warning);"><i class="fas fa-exclamation-triangle"></i> Importing will replace all current data!</p>
+            `;
+            
+            importPreviewEl.style.display = 'block';
+        }
+        
+        // Import backup
+        function importBackup() {
+            const importData = importBackupBtn.getAttribute('data-import-data');
+            if (!importData) {
+                showNotification('No backup data to import!', 'error');
+                return;
+            }
+            
+            if (confirm('⚠️ This will replace ALL your current data with the backup. Are you sure?')) {
+                try {
+                    const parsedData = JSON.parse(importData);
+                    
+                    // Validate data
+                    if (!parsedData.subjects || !parsedData.dailyLog) {
+                        showNotification('Invalid backup file!', 'error');
+                        return;
+                    }
+                    
+                    // Merge with current data structure
+                    backlogData = {
+                        ...backlogData,
+                        ...parsedData,
+                        // Ensure we have the latest app version
+                        appVersion: "1.2.0",
+                        lastBackup: new Date().toISOString()
+                    };
+                    
+                    // Ensure all subjects exist
+                    if (!backlogData.subjects.Maths) backlogData.subjects.Maths = { chapters: {} };
+                    if (!backlogData.subjects.Physics) backlogData.subjects.Physics = { chapters: {} };
+                    if (!backlogData.subjects.Chemistry) backlogData.subjects.Chemistry = { chapters: {} };
+                    
+                    saveDataToStorage();
+                    updateUI();
+                    
+                    // Reset import state
+                    importFileInput.value = '';
+                    importBackupBtn.disabled = true;
+                    importBackupBtn.removeAttribute('data-import-data');
+                    importPreviewEl.style.display = 'none';
+                    
+                    showNotification('Backup imported successfully!', 'success');
+                    
+                    // Switch to all chapters tab
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelector('.tab[data-tab="all"]').classList.add('active');
+                    filterChapters('all');
+                    
+                } catch (error) {
+                    console.error("Error importing backup:", error);
+                    showNotification('Error importing backup!', 'error');
+                }
+            }
+        }
+        
+        // HELPER FUNCTIONS
+        
+        // Update daily log - NO TIME LIMIT
+        function updateDailyLog(type, amount) {
+            const today = new Date();
+            const todayStr = formatDate(today);
+            
+            // Find today's log
+            let todayLog = backlogData.dailyLog.find(log => log.date === todayStr);
+            
+            if (!todayLog) {
+                todayLog = {
+                    date: todayStr,
+                    lecturesCompleted: 0,
+                    lecturesAdded: 0,
+                    lecturesRemoved: 0
+                };
+                backlogData.dailyLog.push(todayLog);
+            }
+            
+            // Update the log
+            if (type === 'lecturesCompleted') {
+                todayLog.lecturesCompleted += amount;
+            } else if (type === 'lecturesAdded') {
+                todayLog.lecturesAdded += amount;
+            } else if (type === 'lecturesRemoved') {
+                todayLog.lecturesRemoved += amount;
+            }
+            
+            // NO LIMIT - Store all logs forever
+        }
+        
+        // Format date as YYYY-MM-DD
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+        
+        // Calculate future date
+        function calculateFutureDate(days) {
+            const today = new Date();
+            const futureDate = new Date(today);
+            futureDate.setDate(today.getDate() + days);
+            return formatDate(futureDate);
+        }
+        
+        // Show notification
+        function showNotification(message, type) {
+            notificationTextEl.textContent = message;
+            notificationEl.className = `notification ${type}`;
+            notificationEl.style.display = 'block';
+            
+            setTimeout(() => {
+                notificationEl.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Show chapter actions modal
+        function showChapterModal(subject, chapter, chapterData) {
+            const modalTitle = document.getElementById('modalTitle');
+            modalTitle.textContent = `Actions: ${chapter}`;
+            
+            modalBody.innerHTML = `
+                <div class="form-group">
+                    <h4>${subject} - ${chapter}</h4>
+                    <p>Progress: ${chapterData.completedLectures}/${chapterData.totalLectures} lectures</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${(chapterData.completedLectures / chapterData.totalLectures) * 100}%"></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="modalPriority" class="priority-select">
+                        <option value="High" ${chapterData.priority === 'High' ? 'selected' : ''}>High</option>
+                        <option value="Medium" ${chapterData.priority === 'Medium' ? 'selected' : ''}>Medium</option>
+                        <option value="Low" ${chapterData.priority === 'Low' ? 'selected' : ''}>Low</option>
+                    </select>
+                </div>
+                
+                <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                    <button class="btn btn-success" id="modalMarkDoneBtn">
+                        <i class="fas fa-check"></i> Mark Lecture Done
+                    </button>
+                    <button class="btn btn-warning" id="modalAddLectureBtn">
+                        <i class="fas fa-plus"></i> Add Lecture to Backlog
+                    </button>
+                    <button class="btn btn-subtract" id="modalSubtractLectureBtn">
+                        <i class="fas fa-minus"></i> Remove Lecture
+                    </button>
+                </div>
+                
+                <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                    <button class="btn ${chapterData.frozen ? 'btn-primary' : 'btn-warning'}" id="modalFreezeBtn">
+                        <i class="fas ${chapterData.frozen ? 'fa-snowflake' : 'fa-fire'}"></i> ${chapterData.frozen ? 'Unfreeze Chapter' : 'Freeze Chapter'}
+                    </button>
+                    <button class="btn btn-danger" id="modalDeleteBtn">
+                        <i class="fas fa-trash"></i> Delete Chapter
+                    </button>
+                </div>
+                
+                <div>
+                    <button class="btn btn-primary" id="modalUpdatePriorityBtn">
+                        <i class="fas fa-save"></i> Update Priority
+                    </button>
+                    <button class="btn" id="modalCloseBtn" style="margin-left: 10px;">Close</button>
+                </div>
+            `;
+            
+            // Add event listeners for modal buttons
+            setTimeout(() => {
+                document.getElementById('modalMarkDoneBtn').addEventListener('click', function() {
+                    markLectureDone(subject, chapter);
+                    chapterModal.style.display = 'none';
+                });
+                
+                document.getElementById('modalAddLectureBtn').addEventListener('click', function() {
+                    addLectureBacklog(subject, chapter);
+                    chapterModal.style.display = 'none';
+                });
+                
+                document.getElementById('modalSubtractLectureBtn').addEventListener('click', function() {
+                    subtractLectureBacklog(subject, chapter);
+                    chapterModal.style.display = 'none';
+                });
+                
+                document.getElementById('modalFreezeBtn').addEventListener('click', function() {
+                    freezeBacklog(subject, chapter);
+                    chapterModal.style.display = 'none';
+                });
+                
+                document.getElementById('modalDeleteBtn').addEventListener('click', function() {
+                    if (confirm(`Are you sure you want to delete "${chapter}"?`)) {
+                        deleteChapter(subject, chapter);
+                        chapterModal.style.display = 'none';
+                    }
+                });
+                
+                document.getElementById('modalUpdatePriorityBtn').addEventListener('click', function() {
+                    const newPriority = document.getElementById('modalPriority').value;
+                    rescheduleChapter(subject, chapter, newPriority);
+                    chapterModal.style.display = 'none';
+                });
+                
+                document.getElementById('modalCloseBtn').addEventListener('click', function() {
+                    chapterModal.style.display = 'none';
+                });
+            }, 100);
+            
+            chapterModal.style.display = 'flex';
+        }
+        
+        // Show today's log modal
+        function showTodayLogModal() {
+            const todayStr = formatDate(new Date());
+            const todayLog = backlogData.dailyLog.find(log => log.date === todayStr);
+            
+            modalBody.innerHTML = `
+                <div class="form-group">
+                    <h4>Today's Progress (${todayStr})</h4>
+                    ${todayLog ? `
+                        <p>Lectures Completed: <strong>${todayLog.lecturesCompleted || 0}</strong></p>
+                        <p>Lectures Added to Backlog: <strong>${todayLog.lecturesAdded || 0}</strong></p>
+                        <p>Lectures Removed from Backlog: <strong>${todayLog.lecturesRemoved || 0}</strong></p>
+                        <p>Net Change: <strong>${(todayLog.lecturesAdded || 0) - (todayLog.lecturesRemoved || 0)}</strong></p>
+                        <p>Status: <strong>${isBacklogIncreasing(todayLog.lecturesAdded || 0, todayLog.lecturesCompleted || 0, todayLog.lecturesRemoved || 0)}</strong></p>
+                    ` : `
+                        <p>No progress logged for today yet.</p>
+                    `}
+                </div>
+                
+                <div>
+                    <button class="btn btn-primary" id="modalCloseBtn">Close</button>
+                </div>
+            `;
+            
+            document.getElementById('modalTitle').textContent = "Today's Progress";
+            
+            setTimeout(() => {
+                document.getElementById('modalCloseBtn').addEventListener('click', function() {
+                    chapterModal.style.display = 'none';
+                });
+            }, 100);
+            
+            chapterModal.style.display = 'flex';
+        }
+        
+        // Filter chapters based on tab
+        function filterChapters(tab) {
+            const chapters = getAllChapters();
+            const filteredChapters = [];
+            
+            if (tab === 'all') {
+                return renderChapters(chapters);
+            } else if (tab === 'high') {
+                const highPriorityChapters = getHighPriorityBacklogs();
+                return renderChapters(highPriorityChapters);
+            } else {
+                // Filter by subject
+                for (const chapter of chapters) {
+                    if (chapter.subject.toLowerCase() === tab.toLowerCase()) {
+                        filteredChapters.push(chapter);
+                    }
+                }
+                return renderChapters(filteredChapters);
+            }
+        }
+        
+        // Get all chapters
+        function getAllChapters() {
+            const allChapters = [];
+            
+            for (const subject in backlogData.subjects) {
+                for (const chapter in backlogData.subjects[subject].chapters) {
+                    const chapterData = backlogData.subjects[subject].chapters[chapter];
+                    allChapters.push({
+                        subject,
+                        chapter,
+                        ...chapterData
+                    });
+                }
+            }
+            
+            return allChapters;
+        }
+        
+        // Render chapters to UI
+        function renderChapters(chapters) {
+            if (chapters.length === 0) {
+                chaptersListEl.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h3>No chapters found</h3>
+                        <p>Try a different filter or add new chapters</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            
+            chapters.forEach(chapterData => {
+                const progressPercent = Math.round((chapterData.completedLectures / chapterData.totalLectures) * 100);
+                const priorityClass = `priority-${chapterData.priority.toLowerCase()}`;
+                const frozenClass = chapterData.frozen ? 'frozen' : '';
+                
+                html += `
+                    <div class="chapter-item ${priorityClass} ${frozenClass}">
+                        <div class="chapter-info">
+                            <h4>${chapterData.chapter} <small>(${chapterData.subject})</small></h4>
+                            <div class="chapter-stats">
+                                <span><i class="fas fa-video"></i> ${chapterData.completedLectures}/${chapterData.totalLectures}</span>
+                                <span><i class="fas fa-flag"></i> ${chapterData.priority}</span>
+                                ${chapterData.frozen ? '<span><i class="fas fa-snowflake"></i> Frozen</span>' : ''}
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${progressPercent}%"></div>
+                            </div>
+                        </div>
+                        <div class="chapter-actions">
+                            <button class="btn btn-sm btn-success" data-action="done" data-subject="${chapterData.subject}" data-chapter="${chapterData.chapter}" title="Mark Lecture Done">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button class="btn btn-sm btn-warning" data-action="add" data-subject="${chapterData.subject}" data-chapter="${chapterData.chapter}" title="Add Lecture to Backlog">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <button class="btn btn-sm btn-subtract" data-action="subtract" data-subject="${chapterData.subject}" data-chapter="${chapterData.chapter}" title="Remove Lecture from Backlog">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <button class="btn btn-sm btn-primary" data-action="manage" data-subject="${chapterData.subject}" data-chapter="${chapterData.chapter}" title="Manage Chapter">
+                                <i class="fas fa-cog"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            chaptersListEl.innerHTML = html;
+            
+            // Add event listeners to chapter action buttons
+            document.querySelectorAll('[data-action="done"]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const subject = this.getAttribute('data-subject');
+                    const chapter = this.getAttribute('data-chapter');
+                    markLectureDone(subject, chapter);
+                });
+            });
+            
+            document.querySelectorAll('[data-action="add"]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const subject = this.getAttribute('data-subject');
+                    const chapter = this.getAttribute('data-chapter');
+                    addLectureBacklog(subject, chapter);
+                });
+            });
+            
+            document.querySelectorAll('[data-action="subtract"]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const subject = this.getAttribute('data-subject');
+                    const chapter = this.getAttribute('data-chapter');
+                    subtractLectureBacklog(subject, chapter);
+                });
+            });
+            
+            document.querySelectorAll('[data-action="manage"]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const subject = this.getAttribute('data-subject');
+                    const chapter = this.getAttribute('data-chapter');
+                    const chapterData = backlogData.subjects[subject]?.chapters[chapter];
+                    
+                    if (chapterData) {
+                        showChapterModal(subject, chapter, chapterData);
+                    }
+                });
+            });
+        }
+        
+        // Render daily logs - Shows all logs (no limit)
+        function renderDailyLogs() {
+            if (backlogData.dailyLog.length === 0) {
+                dailyLogContainerEl.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-history"></i>
+                        <h3>No daily logs yet</h3>
+                        <p>Start tracking your daily progress</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Sort logs by date (newest first)
+            const sortedLogs = [...backlogData.dailyLog].sort((a, b) => {
+                return new Date(b.date) - new Date(a.date);
+            });
+            
+            let html = '';
+            
+            // Show only recent logs for performance (last 30)
+            const recentLogs = sortedLogs.slice(0, 30);
+            
+            recentLogs.forEach(log => {
+                const status = isBacklogIncreasing(log.lecturesAdded || 0, log.lecturesCompleted || 0, log.lecturesRemoved || 0);
+                let statusColor = '';
+                
+                if (status === 'Increasing') statusColor = 'var(--danger)';
+                else if (status === 'Decreasing') statusColor = 'var(--success)';
+                else statusColor = 'var(--warning)';
+                
+                const netAdded = (log.lecturesAdded || 0) - (log.lecturesRemoved || 0);
+                const addedDisplay = netAdded > 0 ? `+${netAdded}` : netAdded;
+                
+                html += `
+                    <div class="daily-log-item">
+                        <div class="log-date">${log.date}</div>
+                        <div class="log-stats">
+                            <span class="log-added">${addedDisplay}</span>
+                            <span class="log-completed">-${log.lecturesCompleted || 0}</span>
+                            <span style="color: ${statusColor}; font-weight: 600;">${status}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            // Show message if there are more logs
+            if (sortedLogs.length > 30) {
+                html += `
+                    <div class="daily-log-item" style="justify-content: center; color: var(--gray); font-style: italic;">
+                        <i class="fas fa-ellipsis-h"></i> ${sortedLogs.length - 30} more logs not shown
+                    </div>
+                `;
+            }
+            
+            dailyLogContainerEl.innerHTML = html;
+        }
+        
+        // Update danger zone warning
+        function updateDangerZone() {
+            const highPriorityChapters = getHighPriorityBacklogs();
+            
+            if (highPriorityChapters.length >= 3) {
+                dangerZoneEl.style.display = 'block';
+                dangerMessageEl.textContent = `⚠️ You have ${highPriorityChapters.length} high priority backlogs! Focus on completing these first.`;
+            } else {
+                dangerZoneEl.style.display = 'none';
+            }
+        }
+        
+        // Update all UI components
+        function updateUI() {
+            // Update stats
+            totalBacklogCountEl.textContent = getTotalBacklogCount();
+            streakCountEl.textContent = `${getStreakCount()} days`;
+            
+            // Calculate weekly progress (last 7 days)
+            const oneWeekAgo = new Date();
+            oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+            weeklyProgressEl.textContent = getWeeklyProgress(formatDate(oneWeekAgo));
+            
+            // Update high priority count
+            highPriorityCountEl.textContent = getHighPriorityBacklogs().length;
+            
+            // Render chapters (default to all tab)
+            const activeTab = document.querySelector('.tab.active[data-tab]');
+            if (activeTab) {
+                filterChapters(activeTab.getAttribute('data-tab'));
+            } else {
+                filterChapters('all');
+            }
+            
+            // Render daily logs
+            renderDailyLogs();
+            
+            // Update danger zone
+            updateDangerZone();
+        }
+        
+        // Initialize with sample data if empty
+        function initializeSampleData() {
+            const hasData = backlogData.dailyLog.length > 0 || 
+                           Object.keys(backlogData.subjects.Maths.chapters).length > 0 ||
+                           Object.keys(backlogData.subjects.Physics.chapters).length > 0 ||
+                           Object.keys(backlogData.subjects.Chemistry.chapters).length > 0;
+            
+            if (!hasData) {
+                // Add sample backlogs
+                addBacklog('Maths', 'Limits', 20, 'High');
+                addBacklog('Maths', 'Differentiation', 15, 'Medium');
+                addBacklog('Physics', 'Kinematics', 18, 'High');
+                addBacklog('Physics', 'Optics', 12, 'Low');
+                addBacklog('Chemistry', 'Organic Chemistry', 22, 'High');
+                addBacklog('Chemistry', 'Thermodynamics', 10, 'Medium');
+                
+                // Mark some lectures as done
+                backlogData.subjects.Maths.chapters.Limits.completedLectures = 5;
+                backlogData.subjects.Physics.chapters.Kinematics.completedLectures = 8;
+                backlogData.subjects.Chemistry.chapters.Thermodynamics.completedLectures = 3;
+                
+                // Add some daily logs for past days
+                const today = new Date();
+                for (let i = 0; i < 14; i++) {
+                    const date = new Date(today);
+                    date.setDate(today.getDate() - i);
+                    const dateStr = formatDate(date);
+                    
+                    backlogData.dailyLog.push({
+                        date: dateStr,
+                        lecturesCompleted: Math.floor(Math.random() * 4),
+                        lecturesAdded: Math.floor(Math.random() * 2),
+                        lecturesRemoved: Math.floor(Math.random() * 1)
+                    });
+                }
+                
+                saveDataToStorage();
+                updateUI();
+                showNotification('Sample data loaded! Start tracking your JEE backlog.', 'info');
+            }
+        }
+        
+        // Call initializeSampleData after a short delay
+        setTimeout(initializeSampleData, 500);
+    </script>
+</body>
+</html>
